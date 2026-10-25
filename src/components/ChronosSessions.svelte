@@ -35,13 +35,17 @@
     let confirmedSessions = $derived.by(() =>
         event
             ? event.sessions
-                  .slice()
+                  .filter(s => s.status !== 'closed')
                   .sort(
                       (left, right) =>
                           new Date(left.startsAt).getTime() -
                           new Date(right.startsAt).getTime(),
                   )
             : [],
+    );
+    let allSessionsFull = $derived(
+        confirmedSessions.length > 0 &&
+            confirmedSessions.every((session) => session.status === "full"),
     );
     let signupUrl = $derived(
         event ? getPublicUrl(event.signupUrl) : "",
@@ -179,7 +183,10 @@
                 {#if confirmedSessions.length > 0}
                     <p class="schedule-intro">
                         The proposed session times are below. Each session runs the
-                        same adventure, so you only need to join one. <a href={signupUrl}>Choose which times work for you.</a>
+                        same adventure, so you only need to join one.
+                        {#if signupAvailable && !allSessionsFull}
+                            <a href={signupUrl}>Choose from the available times.</a>
+                        {/if}
                     </p>
                     <ol class="session-list">
                         {#each confirmedSessions as session, index (session.startsAt)}
@@ -190,6 +197,9 @@
                                         {formatStart(session.startsAt)}
                                     </time>
                                     <span class="duration">{formatDuration(session.durationMinutes)}</span>
+                                    {#if session.status === "full"}
+                                        <span class="session-full">Full — no seats available</span>
+                                    {/if}
                                 </div>
                             </li>
                         {/each}
@@ -215,7 +225,10 @@
                     </div>
                 </div>
 
-                {#if signupAvailable}
+                {#if allSessionsFull}
+                    <h3>All sessions are full</h3>
+                    <p>There are no seats available right now. Check back here for the next update.</p>
+                {:else if signupAvailable}
                     {#if confirmedSessions.length > 0}
                         <h3>Claim your seat</h3>
                         <p>Open Chronos to choose a session and finish signing up.</p>
@@ -313,6 +326,18 @@
         font-weight: 700;
         letter-spacing: 0.05em;
         text-transform: uppercase;
+    }
+
+    .session-full {
+        display: inline-block;
+        margin-top: 0.5rem;
+        padding: 0.25rem 0.5rem;
+        border: 2px solid var(--ink);
+        color: var(--ink);
+        background: var(--orange);
+        font-size: 0.85rem;
+        font-weight: 700;
+        line-height: 1.3;
     }
 
     .signup-card,

@@ -32,20 +32,19 @@
     let errorMessage = $state("");
     let loading = $state(true);
 
-    let confirmedSessions = $derived.by(() =>
-        event
-            ? event.sessions
-                  .filter(s => s.status !== 'closed')
-                  .sort(
-                      (left, right) =>
-                          new Date(left.startsAt).getTime() -
-                          new Date(right.startsAt).getTime(),
-                  )
-            : [],
-    );
+    let upcomingSessions = $derived.by(() => {
+        const now = Date.now();
+
+        return (event?.sessions ?? [])
+            .filter(
+                (session) =>
+                    session.status !== "closed" && Date.parse(session.startsAt) > now,
+            )
+            .sort((left, right) => Date.parse(left.startsAt) - Date.parse(right.startsAt));
+    });
     let allSessionsFull = $derived(
-        confirmedSessions.length > 0 &&
-            confirmedSessions.every((session) => session.status === "full"),
+        upcomingSessions.length > 0 &&
+            upcomingSessions.every((session) => session.status === "full"),
     );
     let signupUrl = $derived(
         event ? getPublicUrl(event.signupUrl) : "",
@@ -177,10 +176,14 @@
                 <p>{errorMessage}</p>
             </div>
         </div>
+    {:else if event && upcomingSessions.length === 0 && (event.sessions.length > 0 || !signupAvailable)}
+        <div class="status-card">
+            <h3>No upcoming sessions</h3>
+        </div>
     {:else if event}
         <div class="schedule-grid">
             <div class="schedule-copy">
-                {#if confirmedSessions.length > 0}
+                {#if upcomingSessions.length > 0}
                     <p class="schedule-intro">
                         The proposed session times are below. Each session runs the
                         same adventure, so you only need to join one.
@@ -189,7 +192,7 @@
                         {/if}
                     </p>
                     <ol class="session-list">
-                        {#each confirmedSessions as session, index (session.startsAt)}
+                        {#each upcomingSessions as session, index (session.startsAt)}
                             <li>
                                 <span class="session-number">{String(index + 1).padStart(2, "0")}</span>
                                 <div>
@@ -229,7 +232,7 @@
                     <h3>All sessions are full</h3>
                     <p>There are no seats available right now. Check back here for the next update.</p>
                 {:else if signupAvailable}
-                    {#if confirmedSessions.length > 0}
+                    {#if upcomingSessions.length > 0}
                         <h3>Claim your seat</h3>
                         <p>Open Chronos to choose a session and finish signing up.</p>
                         {@render chronosLink("Sign up with Chronos")}

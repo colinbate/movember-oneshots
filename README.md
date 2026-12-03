@@ -4,8 +4,7 @@ This is the public face of my annual TTRPG charity games that I run to raise mon
 
 Contact me if you are interested in playing.
 
-## Environment
+## Event archive
 
-The 2026 page loads its live schedule from Chronos in the browser. Set
-`PUBLIC_CHRONOS_API_URL` to the full public event API endpoint before building.
-The endpoint must allow browser requests from the site's origin.
+The 2026 event page is archived. It retains the adventure details and a thank-you
+message, with no live schedule or sign-up component.
